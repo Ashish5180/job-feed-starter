@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Fresher Job Feed</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #fbf9f5;
+      --topbar-bg: rgba(251, 249, 245, 0.92);
+      --surface: #ffffff;
+      --surface-hover: #f6f2eb;
+      --border: rgba(24, 22, 21, 0.11);
+      --border-strong: rgba(24, 22, 21, 0.22);
+      --text: #181615;
+      --muted: #5c5650;
+      --accent: #b83b0a;
+      --accent-ink: #ffffff;
+      --accent-soft: #fdf1ec;
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121110;
+        --topbar-bg: rgba(18, 17, 16, 0.92);
+        --surface: #1b1917;
+        --surface-hover: #24211e;
+        --border: rgba(243, 239, 234, 0.11);
+        --border-strong: rgba(243, 239, 234, 0.22);
+        --text: #f3efea;
+        --muted: #a8a096;
+        --accent: #f0713e;
+        --accent-ink: #121110;
+        --accent-soft: #2b1b14;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    ::selection {
+      background: rgba(184, 59, 10, 0.18);
+      color: var(--text);
+    }
+
+    html {
+      scrollbar-color: var(--border-strong) transparent;
+      scrollbar-width: thin;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Editorial Masthead */
+    .masthead {
+      padding: 28px 0 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .masthead-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 5vw, 2.75rem);
+      font-weight: 500;
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+    }
+
+    .edition-meta {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+
+    .lead {
+      margin: 10px 0 0;
+      max-width: 60ch;
+      font-size: 0.9375rem;
+      color: var(--muted);
+    }
+
+    /* Proportional City Bar */
+    .city-meter {
+      display: flex;
+      gap: 3px;
+      height: 6px;
+      margin-top: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--border);
+    }
+
+    .city-segment {
+      height: 100%;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      background: var(--border-strong);
+      transition: opacity 150ms var(--ease), background-color 150ms var(--ease);
+    }
+
+    .city-segment[data-active="true"] {
+      background: var(--accent);
+    }
+
+    .city-segment:hover {
+      opacity: 0.8;
+    }
+
+    /* Sticky Filter Bar */
+    .filterbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--topbar-bg);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 44px 10px 40px;
+      font: inherit;
+      font-size: 16px;
+      color: var(--text);
+      caret-color: var(--accent);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+      opacity: 0.85;
+    }
+
+    .search-input:focus-visible {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 12px;
+      display: none;
+      padding: 2px 7px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      pointer-events: none;
+    }
+
+    @media (min-width: 640px) {
+      .kbd-hint { display: inline-block; transition: opacity 120ms var(--ease); }
+      .search-input:focus ~ .kbd-hint,
+      .search-input:not(:placeholder-shown) ~ .kbd-hint { opacity: 0; }
+    }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0 0;
+      scrollbar-width: none;
+    }
+
+    .chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 12px;
+      font: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .chip:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .chip-count {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .chip[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .chip[aria-pressed="true"] .chip-count {
+      color: var(--accent-ink);
+      opacity: 0.85;
+    }
+
+    .chip:focus-visible,
+    .reset-btn:focus-visible,
+    .row-link:focus-visible,
+    .load-more-btn:focus-visible,
+    .top-btn:focus-visible,
+    .city-segment:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Directory Feed */
+    main {
+      padding: 16px 0 64px;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .reset-btn {
+      padding: 4px 10px;
+      min-height: 32px;
+      font: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--accent);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .sheet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .job-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 84px;
+      transition: background-color 140ms var(--ease);
+    }
+
+    .job-row:last-child {
+      border-bottom: 0;
+    }
+
+    .job-row:hover {
+      background: var(--surface-hover);
+    }
+
+    .row-main {
+      min-width: 0;
+    }
+
+    .row-header {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .job-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .exp-pill {
+      display: inline-block;
+      padding: 1px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-radius: 6px;
+    }
+
+    .job-meta {
+      margin: 4px 0 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .row-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .date {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .row-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      text-underline-offset: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      touch-action: manipulation;
+      transition: border-color 150ms var(--ease), color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+
+    .row-link svg {
+      width: 14px;
+      height: 14px;
+      transition: transform 150ms var(--ease);
+    }
+
+    .row-link:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .row-link:hover svg {
+      transform: translate(1.5px, -1.5px);
+    }
+
+    @media (max-width: 480px) {
+      .job-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .row-side {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .load-more-btn,
+    .top-btn {
+      min-height: 44px;
+      padding: 10px 18px;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: border-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .load-more-btn:hover,
+    .top-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .empty {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 14px;
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty p {
+      margin: 0 0 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap masthead">
+    <div class="masthead-top">
+      <h1>Fresher Job Feed</h1>
+      <span id="edition-meta" class="edition-meta">Loading feed</span>
+    </div>
+    <p class="lead">Entry-level roles, 0–1 year openings, and internships — city aliases normalized, duplicates removed, newest first.</p>
+    <div id="city-meter" class="city-meter" aria-hidden="true"></div>
+  </div>
+
+  <div class="filterbar">
+    <div class="wrap">
+      <label class="sr-only" for="search">Search by role or company</label>
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          id="search"
+          class="search-input"
+          type="search"
+          placeholder="Search role or company..."
+          autocomplete="off"
+        >
+        <kbd class="kbd-hint" aria-hidden="true">/</kbd>
+      </div>
+      <div id="city-chips" class="chips" role="group" aria-label="Filter by city"></div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <div class="status-bar">
+      <span id="status" aria-live="polite">Loading fresher jobs...</span>
+      <button id="reset" class="reset-btn" type="button" hidden>Clear filters</button>
+    </div>
+    <section id="feed" aria-label="Job listings"></section>
+    <div class="pagination">
+      <button id="load-more" class="load-more-btn" type="button" hidden></button>
+      <button id="top-btn" class="top-btn" type="button" hidden>Back to top</button>
+    </div>
+    <noscript>
+      <div class="empty">Enable JavaScript to browse and filter the fresher job feed.</div>
+    </noscript>
+  </main>
+
+  <script>
+    const PAGE_SIZE = 20;
+    const CITY_ALIASES = {
+      bangalore: "Bengaluru",
+      gurgaon: "Gurugram",
+      delhi: "New Delhi",
+      "navi mumbai": "Mumbai"
+    };
+    const TRACKING_PARAMS = new Set(["ref", "source", "fbclid", "gclid"]);
+    const DATE_FMT = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+
+    function normalizeCity(city) {
+      const c = (city || "").trim();
+      const alias = CITY_ALIASES[c.toLowerCase()];
+      if (alias) return alias;
+      return c.replace(/\S+/g, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase());
+    }
+
+    function minYears(exp) {
+      const e = (exp || "").toLowerCase();
+      if (e.includes("fresher") || e.includes("intern")) return 0;
+      const nums = e.match(/\d+/g);
+      return nums ? Math.min(...nums.map(Number)) : null;
+    }
+
+    function isFresher(job) {
+      const y = minYears(job.experience);
+      return y !== null && y <= 1;
+    }
+
+    function canonicalUrl(rawUrl) {
+      if (!rawUrl) return "";
+      try {
+        const u = new URL(rawUrl.trim());
+        for (const key of [...u.searchParams.keys()]) {
+          const k = key.toLowerCase();
+          if (k.startsWith("utm_") || TRACKING_PARAMS.has(k)) u.searchParams.delete(key);
+        }
+        u.hash = "";
+        u.pathname = u.pathname.replace(/\/+$/, "") || "/";
+        return u.toString();
+      } catch {
+        return rawUrl.trim();
+      }
+    }
+
+    function dedupe(jobs) {
+      const seenKeys = new Set();
+      const seenUrls = new Set();
+      const out = [];
+      for (const j of jobs) {
+        const key = `${j.company.trim().toLowerCase()}|${j.title.trim().toLowerCase()}|${normalizeCity(j.city).toLowerCase()}`;
+        const url = canonicalUrl(j.url);
+        if (seenKeys.has(key) || (url && seenUrls.has(url))) continue;
+        seenKeys.add(key);
+        if (url) seenUrls.add(url);
+        out.push(j);
+      }
+      return out;
+    }
+
+    function buildFresherFeed(rawJobs) {
+      return dedupe(rawJobs)
+        .filter(isFresher)
+        .map((j) => ({ ...j, city: normalizeCity(j.city) }))
+        .sort((a, b) => (b.posted_on || "").localeCompare(a.posted_on || ""));
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      const d = new Date(`${iso}T00:00:00`);
+      return Number.isNaN(d.getTime()) ? iso : DATE_FMT.format(d);
+    }
+
+    const searchInput = document.getElementById("search");
+    const chipsEl = document.getElementById("city-chips");
+    const meterEl = document.getElementById("city-meter");
+    const editionMetaEl = document.getElementById("edition-meta");
+    const statusEl = document.getElementById("status");
+    const resetBtn = document.getElementById("reset");
+    const feedEl = document.getElementById("feed");
+    const loadMoreBtn = document.getElementById("load-more");
+    const topBtn = document.getElementById("top-btn");
+
+    const params = new URLSearchParams(window.location.search);
+    const state = {
+      jobs: [],
+      cityCounts: new Map(),
+      city: params.get("city") ? normalizeCity(params.get("city")) : "All",
+      q: params.get("q") || "",
+      limit: PAGE_SIZE
+    };
+    searchInput.value = state.q;
+
+    function syncUrl() {
+      const next = new URLSearchParams();
+      if (state.city !== "All") next.set("city", state.city);
+      if (state.q.trim()) next.set("q", state.q.trim());
+      const qs = next.toString();
+      history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+    }
+
+    function selectCity(city) {
+      state.city = city;
+      state.limit = PAGE_SIZE;
+      renderCityControls();
+      renderJobs();
+      syncUrl();
+    }
+
+    function renderCityControls() {
+      const cities = [...state.cityCounts.keys()].sort();
+      chipsEl.textContent = "";
+      meterEl.textContent = "";
+
+      for (const city of ["All", ...cities]) {
+        const count = city === "All" ? state.jobs.length : state.cityCounts.get(city);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.setAttribute("aria-pressed", String(state.city.toLowerCase() === city.toLowerCase()));
+
+        const label = document.createElement("span");
+        label.textContent = city;
+        const countEl = document.createElement("span");
+        countEl.className = "chip-count";
+        countEl.textContent = String(count);
+
+        btn.append(label, countEl);
+        btn.addEventListener("click", () => selectCity(city));
+        chipsEl.appendChild(btn);
+      }
+
+      for (const city of cities) {
+        const count = state.cityCounts.get(city);
+        const seg = document.createElement("button");
+        seg.type = "button";
+        seg.className = "city-segment";
+        seg.style.flexGrow = String(count);
+        seg.title = `${city}: ${count} roles`;
+        seg.dataset.active = String(state.city === "All" || state.city.toLowerCase() === city.toLowerCase());
+        seg.tabIndex = -1;
+        seg.addEventListener("click", () => selectCity(state.city === city ? "All" : city));
+        meterEl.appendChild(seg);
+      }
+    }
+
+    function createArrowIcon() {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 16 16");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.6");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+      const p1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p1.setAttribute("d", "M4.5 11.5L11.5 4.5");
+      const p2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p2.setAttribute("d", "M6 4.5H11.5V10");
+      svg.append(p1, p2);
+      return svg;
+    }
+
+    function createJobRow(job) {
+      const row = document.createElement("article");
+      row.className = "job-row";
+
+      const main = document.createElement("div");
+      main.className = "row-main";
+
+      const header = document.createElement("div");
+      header.className = "row-header";
+
+      const title = document.createElement("h2");
+      title.className = "job-title";
+      title.textContent = job.title;
+
+      const exp = document.createElement("span");
+      exp.className = "exp-pill";
+      exp.textContent = job.experience;
+
+      header.append(title, exp);
+
+      const meta = document.createElement("p");
+      meta.className = "job-meta";
+      meta.textContent = `${job.company} · ${job.city}`;
+
+      main.append(header, meta);
+
+      const side = document.createElement("div");
+      side.className = "row-side";
+
+      const date = document.createElement("time");
+      date.className = "date";
+      date.dateTime = job.posted_on || "";
+      date.textContent = formatDate(job.posted_on);
+
+      const link = document.createElement("a");
+      link.className = "row-link";
+      link.href = /^https?:\/\//i.test(job.url || "") ? job.url : "#";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.setAttribute("aria-label", `Apply to ${job.title} at ${job.company}`);
+      const linkLabel = document.createElement("span");
+      linkLabel.textContent = "Apply";
+      link.append(linkLabel, createArrowIcon());
+
+      side.append(date, link);
+      row.append(main, side);
+      return row;
+    }
+
+    function clearFilters() {
+      clearTimeout(searchTimer);
+      state.city = "All";
+      state.q = "";
+      state.limit = PAGE_SIZE;
+      searchInput.value = "";
+      renderCityControls();
+      renderJobs();
+      syncUrl();
+    }
+
+    function renderJobs() {
+      const needle = state.q.trim().toLowerCase();
+      const targetCity = state.city.toLowerCase();
+      const filtered = state.jobs.filter((j) => {
+        const cityOk = targetCity === "all" || j.city.toLowerCase() === targetCity;
+        const textOk = !needle || j.title.toLowerCase().includes(needle) || j.company.toLowerCase().includes(needle);
+        return cityOk && textOk;
+      });
+
+      const visible = filtered.slice(0, state.limit);
+      const remaining = filtered.length - visible.length;
+      const hasFilters = state.city !== "All" || needle.length > 0;
+
+      resetBtn.hidden = !hasFilters;
+      statusEl.textContent = `Showing ${visible.length} of ${filtered.length} matching roles`;
+
+      feedEl.textContent = "";
+      if (!filtered.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        const msg = document.createElement("p");
+        msg.textContent = "No matching fresher roles found.";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "reset-btn";
+        btn.textContent = "Reset filters";
+        btn.addEventListener("click", clearFilters);
+        empty.append(msg, btn);
+        feedEl.appendChild(empty);
+      } else {
+        const sheet = document.createElement("div");
+        sheet.className = "sheet";
+        const frag = document.createDocumentFragment();
+        for (const job of visible) frag.appendChild(createJobRow(job));
+        sheet.appendChild(frag);
+        feedEl.appendChild(sheet);
+      }
+
+      if (remaining > 0) {
+        const nextBatch = Math.min(PAGE_SIZE, remaining);
+        loadMoreBtn.textContent = `Show ${nextBatch} more (${remaining} left)`;
+        loadMoreBtn.hidden = false;
+      } else {
+        loadMoreBtn.hidden = true;
+      }
+      topBtn.hidden = visible.length <= PAGE_SIZE;
+    }
+
+    let searchTimer;
+    searchInput.addEventListener("input", (e) => {
+      clearTimeout(searchTimer);
+      const val = e.target.value;
+      searchTimer = setTimeout(() => {
+        state.q = val;
+        state.limit = PAGE_SIZE;
+        renderJobs();
+        syncUrl();
+      }, 150);
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && searchInput.value) {
+        clearTimeout(searchTimer);
+        searchInput.value = "";
+        state.q = "";
+        state.limit = PAGE_SIZE;
+        renderJobs();
+        syncUrl();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement !== searchInput && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    loadMoreBtn.addEventListener("click", () => {
+      state.limit += PAGE_SIZE;
+      renderJobs();
+    });
+
+    topBtn.addEventListener("click", () => {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    });
+
+    resetBtn.addEventListener("click", clearFilters);
+
+    fetch("./data/jobs.json")
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((raw) => {
+        state.jobs = buildFresherFeed(raw);
+        const counts = new Map();
+        for (const j of state.jobs) {
+          counts.set(j.city, (counts.get(j.city) || 0) + 1);
+        }
+        state.cityCounts = counts;
+        editionMetaEl.textContent = `${state.jobs.length} roles · ${counts.size} cities`;
+
+        if (state.city !== "All" && !counts.has(state.city)) {
+          state.city = "All";
+        }
+        renderCityControls();
+        renderJobs();
+      })
+      .catch(() => {
+        editionMetaEl.textContent = "Unavailable";
+        statusEl.textContent = "Could not load jobs feed.";
+        feedEl.textContent = "";
+        const err = document.createElement("div");
+        err.className = "empty";
+        err.textContent = "Failed to fetch data/jobs.json. Serve this folder over HTTP (e.g. python3 -m http.server).";
+        feedEl.appendChild(err);
+      });
+  </script>
+</body>
+</html>
