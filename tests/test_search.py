@@ -1,11 +1,10 @@
 import http.client
 import json
 import socket
-
+import threading
 from http.server import BaseHTTPRequestHandler
 
-from api.health import handler as vercel_health_handler
-from api.jobs import handler as vercel_jobs_handler
+from api.index import handler as vercel_handler
 from jobfeed.feed import load, search
 from jobfeed.server import make_handler
 
@@ -30,18 +29,30 @@ def test_search_fresher_only_flag():
     assert [j["company"] for j in all_res] == ["B", "A"]
 
 
-def _get(handler_cls, path):
+def _get_raw(handler_cls, path):
     server_sock, client_sock = socket.socketpair()
+    def _serve():
+        try:
+            handler_cls(server_sock, ("127.0.0.1", 0), None)
+        finally:
+            server_sock.close()
+
+    thread = threading.Thread(target=_serve, daemon=True)
     try:
         client_sock.sendall(f"GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n".encode())
-        handler_cls(server_sock, ("127.0.0.1", 0), None)
-        server_sock.close()
+        thread.start()
         resp = http.client.HTTPResponse(client_sock)
         resp.begin()
-        return resp.status, json.loads(resp.read().decode("utf-8"))
+        body = resp.read().decode("utf-8")
+        thread.join(timeout=2)
+        return resp.status, resp.getheader("Content-Type"), body
     finally:
-        server_sock.close()
         client_sock.close()
+
+
+def _get(handler_cls, path):
+    status, _, body = _get_raw(handler_cls, path)
+    return status, json.loads(body)
 
 
 def test_http_get_jobs_endpoint():
@@ -58,14 +69,22 @@ def test_http_get_jobs_endpoint():
     assert "error" in err
 
 
-def test_vercel_handlers():
-    assert issubclass(vercel_jobs_handler, BaseHTTPRequestHandler)
-    assert issubclass(vercel_health_handler, BaseHTTPRequestHandler)
+def test_vercel_entrypoint_handler():
+    assert issubclass(vercel_handler, BaseHTTPRequestHandler)
 
-    status, data = _get(vercel_jobs_handler, "/api/jobs?city=Pune&q=analyst")
+    status, data = _get(vercel_handler, "/jobs?city=Pune&q=analyst")
     assert status == 200
     assert [j["id"] for j in data] == ["J156"]
 
-    h_status, h_data = _get(vercel_health_handler, "/api/health")
+    h_status, h_data = _get(vercel_handler, "/health")
     assert h_status == 200
     assert h_data == {"status": "ok"}
+
+    html_status, ctype, html = _get_raw(vercel_handler, "/")
+    assert html_status == 200
+    assert "text/html" in ctype
+    assert "Fresher Job Feed" in html
+
+    raw_status, raw_jobs = _get(vercel_handler, "/data/jobs.json")
+    assert raw_status == 200
+    assert len(raw_jobs) == 325

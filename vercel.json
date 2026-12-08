@@ -1,12 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    { "source": "/jobs", "destination": "/api/jobs" },
-    { "source": "/health", "destination": "/api/health" }
-  ],
   "functions": {
-    "api/jobs.py": {
-      "includeFiles": "data/jobs.json"
+    "api/index.py": {
+      "includeFiles": "{data/jobs.json,index.html}"
     }
   }
 }
