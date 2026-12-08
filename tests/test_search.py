@@ -2,6 +2,10 @@ import http.client
 import json
 import socket
 
+from http.server import BaseHTTPRequestHandler
+
+from api.health import handler as vercel_health_handler
+from api.jobs import handler as vercel_jobs_handler
 from jobfeed.feed import load, search
 from jobfeed.server import make_handler
 
@@ -52,3 +56,16 @@ def test_http_get_jobs_endpoint():
     status_404, err = _get(handler_cls, "/unknown")
     assert status_404 == 404
     assert "error" in err
+
+
+def test_vercel_handlers():
+    assert issubclass(vercel_jobs_handler, BaseHTTPRequestHandler)
+    assert issubclass(vercel_health_handler, BaseHTTPRequestHandler)
+
+    status, data = _get(vercel_jobs_handler, "/api/jobs?city=Pune&q=analyst")
+    assert status == 200
+    assert [j["id"] for j in data] == ["J156"]
+
+    h_status, h_data = _get(vercel_health_handler, "/api/health")
+    assert h_status == 200
+    assert h_data == {"status": "ok"}

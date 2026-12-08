@@ -30,7 +30,7 @@ def make_handler(jobs):
             parsed = urlsplit(self.path)
             if parsed.path == "/health":
                 return self._send_json(200, {"status": "ok"})
-            if parsed.path != "/jobs":
+            if parsed.path not in {"/jobs", "/api/jobs"}:
                 return self._send_json(404, {"error": "Not found"})
 
             qs = parse_qs(parsed.query)
